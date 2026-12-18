@@ -82,6 +82,7 @@ test("looks up leads and customers through NetSuite's customer entity table", as
     assert.match(String(url), /\/services\/rest\/query\/v1\/suiteql\?limit=2$/);
     assert.match(options.headers.authorization, /^OAuth /);
     assert.equal(options.headers.prefer, "transient");
+    assert.equal(options.headers["accept-language"], "es");
     const body = JSON.parse(options.body);
     assert.equal(body.q, "SELECT id FROM customer WHERE LOWER(email) = ?");
     assert.deepEqual(body.params, ["sample@example.com"]);
