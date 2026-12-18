@@ -20,6 +20,7 @@ export default function Login() {
     else {
       const body = await response.json().catch(() => ({}));
       if (body.error === "admin_auth_not_configured") setError("Admin login is not configured. Set ADMIN_USERNAME, ADMIN_PASSWORD (16+ characters), and SESSION_SECRET (32+ characters) in .env.local, then restart the app.");
+      else if (body.error === "login_storage_not_configured") setError("Login protection is not configured. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel, then redeploy.");
       else if (response.status === 429) setError("Too many attempts. Wait 15 minutes, then try again.");
       else setError("Sign in failed. Check the admin username and password configured for this app.");
     }
