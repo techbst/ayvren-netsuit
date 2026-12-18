@@ -7,9 +7,8 @@ export async function GET() {
   try {
     const config = getConfig();
     const missing = config.mode === "live" ? missingLiveAuth(config) : [];
-    const storageReady = storageConfigured() || process.env.NODE_ENV !== "production";
     return Response.json({
-      status: missing.length || !storageReady ? "not_configured" : "ok",
+      status: missing.length ? "not_configured" : "ok",
       mode: config.mode,
       accountId: config.accountId,
       writeEnabled: config.writeEnabled,

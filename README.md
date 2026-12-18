@@ -10,7 +10,7 @@ The project is deliberately locked to AYRVEN's **sandbox** account `7368913_SB1`
 - Signed Framer webhook verification against the exact raw body and submission ID.
 - Form validation for contact, quote, spare parts quotation, paint line configurator, ROI calculator enquiry, newsletter, and 3D layout forms in Spanish, English, Portuguese, and Italian.
 - Existing customer/lead lookup by email before a new lead/customer is created; quote form types create an Opportunity associated with that entity.
-- Upstash Redis atomic idempotency reservations with a 90-day TTL. No local filesystem persistence. Local mock development uses a process-local map only.
+- Optional Upstash Redis atomic idempotency reservations with a 90-day TTL. Without Redis, serverless instances use best-effort in-memory deduplication and rate limiting; there is no local filesystem persistence.
 - Protected admin dashboard, connection check, metadata discovery, and protected manual lead/customer/opportunity endpoints.
 - Structured operational logs contain request IDs, status categories, and form type only. Request bodies, email, names, tokens, and provider error bodies are never logged or returned.
 - Temporary failures retry idempotent metadata/SuiteQL reads with bounded backoff. Record writes retry only an explicit HTTP 429 rejection; ambiguous write timeouts/5xx responses are not blindly repeated.
@@ -105,12 +105,12 @@ Languages are `es`, `en`, `pt`, or `it`. Email, a supported form type/language, 
 
 Copy `.env.example` to `.env.local`. For Vercel, define variables under Project Settings → Environment Variables. Set secrets separately for Development, Preview, and Production as appropriate. Never commit `.env.local`.
 
-Production requires Upstash REST Redis credentials for persistent deduplication and admin login rate limiting. Without Redis, production webhook submissions fail closed. Mock mode is the safe default. Use separate Vercel environments and NetSuite sandbox credentials; this build refuses a non-sandbox account.
+Upstash REST Redis is optional. Without it, Vercel login and webhooks still run, but duplicate tracking and login rate limits are only in-memory per serverless instance and may reset or differ across instances. If you later need durable shared storage, add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Mock mode is the safe default. Use separate Vercel environments and NetSuite sandbox credentials; this build refuses a non-sandbox account.
 
 ## Vercel deployment
 
 1. Push this project to a private Git repository and import it into Vercel.
-2. Add the environment variables from `.env.example`. Use an Upstash Redis database integrated with Vercel for `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+2. Add the required variables from `.env.example`. Leave the optional Upstash variables blank if you do not want durable shared storage.
 3. Start with `NETSUITE_MODE=mock`, `NETSUITE_WRITE_ENABLED=false`, and set unique admin credentials plus a cryptographically random session secret.
 4. Deploy and sign in to verify dashboard and mock flow. Configure live sandbox TBA and test the read-only connection.
 5. Discover field metadata and configure mappings. Leave record writes disabled until reviewed. Enable `NETSUITE_WRITE_ENABLED=true` only when authorized to create sandbox records.
@@ -140,7 +140,7 @@ Use stable form input names that match the recognized fields. Include hidden `fo
 | POST | `/api/netsuite/opportunity` | Admin session | Create an opportunity linked to a matching or newly created lead |
 | GET | `/api/netsuite/metadata` | Admin session | Read-only metadata discovery |
 
-The dashboard is `/`. Admin routes use an eight-hour HttpOnly, SameSite=Strict session cookie. Login attempts are rate-limited when Redis is configured. Webhook validation and API errors return safe error codes and request IDs rather than provider details.
+The dashboard is `/`. Admin routes use an eight-hour HttpOnly, SameSite=Strict session cookie. Login attempts are rate-limited in memory without Redis, or shared through Redis if configured. Webhook validation and API errors return safe error codes and request IDs rather than provider details.
 
 ## Postman testing
 
@@ -184,7 +184,7 @@ const signature = "sha256=" + require("node:crypto").createHmac("sha256", proces
 - **401/403 on REST calls:** Check integration role mapping, token scope, REST Web Services permission, record permissions, and SuiteQL access.
 - **Invalid field / missing mandatory field:** Run metadata discovery, inspect the sandbox form and role-specific mandatory settings, then map the correct field IDs. The integration intentionally does not guess account-specific custom fields.
 - **Framer signature rejected:** Ensure the Framer secret is at least 32 characters, matches the deployed `FRAMER_WEBHOOK_SECRET`, and the request body was not transformed by an intermediary. Framer signs raw JSON bytes plus its submission ID.
-- **Webhook storage unavailable:** Set valid Upstash REST URL and token in Vercel. Production deduplication fails closed if persistent storage is unavailable.
+- **Duplicate delivery protection:** Without Upstash, deduplication is best-effort per serverless instance. Configure the optional Upstash REST URL and token for durable cross-instance behavior.
 - **Mock vs live:** `NETSUITE_MODE=mock` never calls NetSuite. Live mode remains sandbox-only; record writes also require `NETSUITE_WRITE_ENABLED=true`.
 - **Repeated webhook returns duplicate ignored:** A previously accepted Framer submission ID is held for 90 days. Send a fresh test submission ID for a new test.
 

@@ -80,7 +80,7 @@ export default function Dashboard() {
       <section className="status-grid">
         <article className="panel status-card"><span className="card-label">CONNECTION</span><strong>{status?.connection?.status === "connected" ? "Connected" : status?.connection?.status === "mock" ? "Mock ready" : status?.connection?.status || "Checking…"}</strong><small>{status?.connection?.message || "Checking configuration"}</small></article>
         <article className="panel status-card"><span className="card-label">TARGET ACCOUNT</span><strong>{status?.accountId || "Not configured"}</strong><small>Sandbox environment · writes {status?.writeEnabled ? "enabled" : "disabled"}</small></article>
-        <article className="panel status-card"><span className="card-label">DEDUPLICATION</span><strong>{status?.storage || "Checking…"}</strong><small>Persistent webhook submission tracking</small></article>
+        <article className="panel status-card"><span className="card-label">DEDUPLICATION</span><strong>{status?.storage || "Checking…"}</strong><small>{status?.persistentStorageConfigured ? "Persistent webhook submission tracking" : "Best-effort tracking per serverless instance"}</small></article>
       </section>
       <section className="work-grid">
         <article className="panel sample-panel">
@@ -93,7 +93,7 @@ export default function Dashboard() {
         <aside className="panel side-panel">
           <p className="eyebrow">ENDPOINTS</p><h2>Integration routes</h2>
           <ul className="endpoint-list"><li><code>POST</code><span>/api/netsuite/webhook</span></li><li><code>GET</code><span>/api/netsuite/health</span></li><li><code>GET</code><span>/api/netsuite/test</span></li><li><code>POST</code><span>/api/netsuite/lead</span></li><li><code>POST</code><span>/api/netsuite/customer</span></li><li><code>POST</code><span>/api/netsuite/opportunity</span></li></ul>
-          <div className="notice"><b>Production setup</b><p>Configure Framer’s signed webhook secret, Upstash Redis, and NetSuite field mappings before enabling writes.</p></div>
+          <div className="notice"><b>Production setup</b><p>Configure Framer’s signed webhook secret and NetSuite field mappings before enabling writes. Redis is optional for durable duplicate protection.</p></div>
           <button className="quiet" onClick={signOut}>End admin session ↗</button>
         </aside>
       </section>
