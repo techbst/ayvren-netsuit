@@ -1,6 +1,53 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTbaAuthorizationHeader, findEntityByEmail } from "../lib/netsuite.js";
+import { createTbaAuthorizationHeader, findEntityByEmail, leadRecordFields, opportunityRecordFields } from "../lib/netsuite.js";
+
+const sandboxRecordConfig = {
+  mode: "live",
+  subsidiaryId: "3",
+  leadStatusId: "7",
+  opportunityStatusId: "8",
+  currencyId: "1",
+};
+
+test("builds the sandbox company Lead body from the reviewed AYRVEN form", () => {
+  assert.deepEqual(leadRecordFields({ company: "Example Industrial", name: "Sample Contact", email: "sample@example.com", phone: "+1 555 0100" }, sandboxRecordConfig), {
+    isPerson: false,
+    subsidiary: { id: "3" },
+    entityStatus: { id: "7" },
+    companyName: "Example Industrial",
+    email: "sample@example.com",
+    phone: "+1 555 0100",
+  });
+});
+
+test("builds individual Lead and Opportunity bodies with the reviewed IDs", () => {
+  assert.deepEqual(leadRecordFields({ company: "", name: "Ana Maria Silva", email: "ana@example.com", phone: "" }, sandboxRecordConfig), {
+    isPerson: true,
+    subsidiary: { id: "3" },
+    entityStatus: { id: "7" },
+    firstName: "Ana",
+    lastName: "Maria Silva",
+    email: "ana@example.com",
+  });
+  assert.deepEqual(opportunityRecordFields({ formType: "request_quote", company: "Example Industrial", email: "sample@example.com", productName: "Paint Line", comments: "Please quote" }, "145", sandboxRecordConfig, "2026-12-18"), {
+    entity: { id: "145" },
+    subsidiary: { id: "3" },
+    expectedCloseDate: "2026-12-18",
+    tranDate: "2026-12-18",
+    entityStatus: { id: "8" },
+    probability: 10,
+    projectedTotal: 0,
+    currency: { id: "1" },
+    exchangeRate: 1,
+    title: "Paint Line",
+    custbody2: "Please quote",
+  });
+});
+
+test("requires a configured internal subsidiary ID for live writes", () => {
+  assert.throws(() => leadRecordFields({ company: "Example", name: "Example", email: "a@example.com" }, { ...sandboxRecordConfig, subsidiaryId: "" }), { category: "configuration" });
+});
 
 test("creates the Oracle NetSuite REST OAuth 1.0a HMAC-SHA256 example signature", () => {
   const authorization = createTbaAuthorizationHeader(

@@ -36,6 +36,10 @@ The backend now uses the four existing TBA values you have. In sandbox account `
 - `NETSUITE_CONSUMER_SECRET` — Consumer Secret
 - `NETSUITE_TOKEN_ID` — Token ID
 - `NETSUITE_TOKEN_SECRET` — Token Secret
+- `NETSUITE_SUBSIDIARY_ID` — Internal ID of the subsidiary permitted for the AYRVEN integration role. Request this ID from the NetSuite administrator; it is not present in the configuration details shared so far.
+- `NETSUITE_LEAD_STATUS_ID` — Lead-stage Customer Status internal ID (provided by the NetSuite team as `7`).
+- `NETSUITE_OPPORTUNITY_STATUS_ID` — Opportunity status internal ID (provided as `8`).
+- `NETSUITE_CURRENCY_ID` — Currency internal ID for opportunities (the reviewed form default is `1` / MEX; confirm it matches the lead/entity).
 
 Set them only in local `.env.local` or Vercel server environment variables. Do not paste these values into Framer, browser code, or chat. The backend signs each REST request with OAuth 1.0a HMAC-SHA256; there is no token endpoint or access-token cache in the TBA flow. The account ID and host are locked to the supplied sandbox.
 
@@ -56,34 +60,22 @@ npm run netsuite:metadata -- customer,opportunity
 
 Alternatively, sign into the dashboard and request `/api/netsuite/metadata?types=customer,opportunity` with an authenticated session. This calls the REST record metadata catalog and does not create records. NetSuite REST represents leads, prospects, and customers through its `customer` record type; there is no separate REST `lead` record endpoint.
 
-Example mapping shape (replace field IDs with IDs verified in your sandbox):
+Optional custom fields still need IDs verified for your AYRVEN forms. For example:
 
 ```json
 {
-  "customer": {
-    "company": "<verified customer company field>",
-    "email": "email",
-    "phone": "phone",
-    "comments": "<verified customer notes field>"
-  },
-  "opportunity": {
-    "title": "<verified opportunity title field>",
-    "comments": "<verified opportunity memo field>"
-  },
   "custom": {
     "customer": {
       "selectedSolutions": "<custentity field ID from your account>",
       "selectedServices": "<custentity field ID from your account>",
       "country": "<verified field ID>"
     },
-    "opportunity": {
-      "productCode": "<custbody field ID from your account>"
-    }
+    "opportunity": { "productCode": "<custbody field ID from your account>" }
   }
 }
 ```
 
-Place the JSON on one line in `NETSUITE_FIELD_MAPPINGS`. Mapping keys are the source field names in camelCase. Unmapped values are omitted. Opportunity association uses NetSuite's standard `entity` reference. The integration will surface a generic upstream failure and a request ID if NetSuite rejects a mapping or a mandatory field; consult the sandbox record form and role permissions, update the mapping, and retry. It does not log the personal form data or raw NetSuite error response.
+Place the JSON on one line in `NETSUITE_FIELD_MAPPINGS`. Mapping keys are the source field names in camelCase. Unmapped optional values are omitted. Core lead fields and opportunity defaults supplied by the NetSuite team (subsidiary, status, dates, probability, currency, exchange rate, title, and notes in `custbody2`) are mapped by the integration. The subsidiary ID must be configured. It does not log the personal form data or raw NetSuite error response.
 
 Lookup uses SuiteQL on the standard `customer` entity table by email. NetSuite represents leads, prospects, and customers as Customer records with different stages, so the same lookup covers all three. The integration role therefore needs SuiteAnalytics Workbook/SuiteQL access as well as record permissions. If your account restricts the table, grant the minimum needed access before switching on writes.
 
