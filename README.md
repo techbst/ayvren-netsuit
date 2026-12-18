@@ -51,33 +51,27 @@ With live TBA values set, run:
 ```bash
 npm run netsuite:metadata
 # Or choose a subset:
-npm run netsuite:metadata -- customer,lead
+npm run netsuite:metadata -- customer,opportunity
 ```
 
-Alternatively, sign into the dashboard and request `/api/netsuite/metadata?types=customer,lead,opportunity` with an authenticated session. This calls the REST record metadata catalog and does not create records.
+Alternatively, sign into the dashboard and request `/api/netsuite/metadata?types=customer,opportunity` with an authenticated session. This calls the REST record metadata catalog and does not create records. NetSuite REST represents leads, prospects, and customers through its `customer` record type; there is no separate REST `lead` record endpoint.
 
 Example mapping shape (replace field IDs with IDs verified in your sandbox):
 
 ```json
 {
-  "lead": {
-    "name": "<verified lead name field>",
-    "company": "<verified lead company field>",
-    "email": "email",
-    "phone": "phone",
-    "comments": "<verified lead notes field>"
-  },
   "customer": {
     "company": "<verified customer company field>",
     "email": "email",
-    "phone": "phone"
+    "phone": "phone",
+    "comments": "<verified customer notes field>"
   },
   "opportunity": {
     "title": "<verified opportunity title field>",
     "comments": "<verified opportunity memo field>"
   },
   "custom": {
-    "lead": {
+    "customer": {
       "selectedSolutions": "<custentity field ID from your account>",
       "selectedServices": "<custentity field ID from your account>",
       "country": "<verified field ID>"

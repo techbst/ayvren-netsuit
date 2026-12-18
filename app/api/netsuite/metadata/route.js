@@ -8,7 +8,7 @@ export async function GET(request) {
   const id = requestId(request);
   if (!(await requireAdmin())) return Response.json({ error: "unauthorized" }, { status: 401 });
   try {
-    const types = new URL(request.url).searchParams.get("types") || "customer,lead,opportunity";
+    const types = new URL(request.url).searchParams.get("types") || "customer,opportunity";
     return Response.json(await metadataCatalog(types), { headers: { "cache-control": "no-store" } });
   } catch (error) { return apiError(error, id); }
 }
