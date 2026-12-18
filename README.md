@@ -91,7 +91,7 @@ Example mapping shape (replace field IDs with IDs verified in your sandbox):
 
 Place the JSON on one line in `NETSUITE_FIELD_MAPPINGS`. Mapping keys are the source field names in camelCase. Unmapped values are omitted. Opportunity association uses NetSuite's standard `entity` reference. The integration will surface a generic upstream failure and a request ID if NetSuite rejects a mapping or a mandatory field; consult the sandbox record form and role permissions, update the mapping, and retry. It does not log the personal form data or raw NetSuite error response.
 
-Lookup uses SuiteQL on standard `email` fields in customer and lead. The integration role therefore needs SuiteAnalytics Workbook/SuiteQL access as well as record permissions. If your account restricts those tables, grant the minimum needed access before switching on writes.
+Lookup uses SuiteQL on the standard `customer` entity table by email. NetSuite represents leads, prospects, and customers as Customer records with different stages, so the same lookup covers all three. The integration role therefore needs SuiteAnalytics Workbook/SuiteQL access as well as record permissions. If your account restricts the table, grant the minimum needed access before switching on writes.
 
 ## Form fields and validation
 

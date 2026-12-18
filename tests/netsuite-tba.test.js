@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTbaAuthorizationHeader } from "../lib/netsuite.js";
+import { createTbaAuthorizationHeader, findEntityByEmail } from "../lib/netsuite.js";
 
 test("creates the Oracle NetSuite REST OAuth 1.0a HMAC-SHA256 example signature", () => {
   const authorization = createTbaAuthorizationHeader(
@@ -16,4 +16,37 @@ test("creates the Oracle NetSuite REST OAuth 1.0a HMAC-SHA256 example signature"
     { nonce: "fjaLirsIcCGVZWzBX0pg", timestamp: "1508242306" },
   );
   assert.match(authorization, /oauth_signature="B5OIWznZ2YP0OB7VrJrGkYsTh%2B8H%2B5T9Hag%2Bo92q0zY%3D"/);
+});
+
+test("looks up leads and customers through NetSuite's customer entity table", async () => {
+  const names = ["NETSUITE_MODE", "NETSUITE_ACCOUNT_ID", "NETSUITE_BASE_URL", "NETSUITE_CONSUMER_KEY", "NETSUITE_CONSUMER_SECRET", "NETSUITE_TOKEN_ID", "NETSUITE_TOKEN_SECRET"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  const originalFetch = globalThis.fetch;
+  Object.assign(process.env, {
+    NETSUITE_MODE: "live",
+    NETSUITE_ACCOUNT_ID: "7368913_SB1",
+    NETSUITE_BASE_URL: "https://7368913-sb1.suitetalk.api.netsuite.com",
+    NETSUITE_CONSUMER_KEY: "test-consumer-key",
+    NETSUITE_CONSUMER_SECRET: "test-consumer-secret",
+    NETSUITE_TOKEN_ID: "test-token-id",
+    NETSUITE_TOKEN_SECRET: "test-token-secret",
+  });
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /\/services\/rest\/query\/v1\/suiteql\?limit=2$/);
+    assert.match(options.headers.authorization, /^OAuth /);
+    assert.equal(options.headers.prefer, "transient");
+    const body = JSON.parse(options.body);
+    assert.equal(body.q, "SELECT id FROM customer WHERE LOWER(email) = ?");
+    assert.deepEqual(body.params, ["sample@example.com"]);
+    return Response.json({ items: [{ id: "123" }] });
+  };
+  try {
+    assert.deepEqual(await findEntityByEmail("SAMPLE@example.com"), { id: "123", recordType: "entity" });
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
 });
