@@ -34,7 +34,10 @@ export default function Dashboard() {
     ]);
     const healthData = await health.json();
     const testData = await test.json();
-    setStatus({ ...healthData, connection: testData });
+    const connection = testData.error
+      ? { ...testData, status: testData.error, message: [testData.category, testData.upstreamStatus ? `upstream ${testData.upstreamStatus}` : null, testData.requestId ? `ref ${testData.requestId}` : null].filter(Boolean).join(" · ") }
+      : testData;
+    setStatus({ ...healthData, connection });
   }
 
   useEffect(() => {
@@ -53,7 +56,8 @@ export default function Dashboard() {
         body: JSON.stringify(data),
       });
       const body = await response.json();
-      setResult(`${response.status} · ${body.message || body.status || body.error || "Request complete"}`);
+      const diagnostics = [body.category, body.upstreamStatus ? `upstream ${body.upstreamStatus}` : null, body.requestId ? `ref ${body.requestId}` : null].filter(Boolean).join(" · ");
+      setResult(`${response.status} · ${body.message || body.status || body.error || "Request complete"}${diagnostics ? ` · ${diagnostics}` : ""}`);
     } catch (error) {
       setResult(error instanceof SyntaxError ? "Sample data must be valid JSON." : "Request failed. Check the server logs.");
     } finally {
